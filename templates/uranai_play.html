@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='uranai.css') }}">
+  <title>占い結果</title>
+</head>
+<body>
+  <main>
+    <h1>占い結果</h1>
+    {% if name %}
+    <p class="name">{{ name }}さんの今日の運勢</p>
+    {% endif %}
+    <p class="stars" aria-label="運勢 {{ rank }} / 5">
+      {% for i in range(5) %}{% if i < rank %}★{% else %}<span class="off">★</span>{% endif %}{% endfor %}
+    </p>
+    <p class="message{% if is_error %} error{% endif %}">{{ message }}</p>
+    <p><a href="/uranai">もう一度占う</a></p>
+  </main>
+</body>
+</html>

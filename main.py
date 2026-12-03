@@ -1,6 +1,48 @@
 from flask import Flask, request, render_template
 import random # ランダムデータ作成のためのライブラリ
+from datetime import datetime # 日付の扱いに使う
 app = Flask(__name__)
+
+# 占いの計算に使うリスト（インデックスから結果を取り出す）
+URANAI_TABLE = [5, 1, 3, 2, 4]
+# 占い結果(1〜5)ごとのメッセージ
+URANAI_MESSAGES = {
+    5: "最高の一日になります！何事もうまくいくでしょう。",
+    4: "良いことがありそうです。積極的に行動しましょう。",
+    3: "平穏な一日です。いつも通りのペースを大切に。",
+    2: "少し注意が必要な日です。忘れ物に気をつけましょう。",
+    1: "今日は無理をせず、ゆっくり休むのが吉です。",
+}
+# 入力不備のときのメッセージ
+URANAI_ERROR_MESSAGE = "入力不備で占えませんでした"
+
+
+def calc_uranai(name: str, birthday_str: str) -> tuple[int, str]:
+    """名前と生年月日から占い結果(1〜5)とメッセージを返す。
+
+    現在日付と生年月日をyyyyMMdd形式の数値にして差の絶対値を求め、
+    名前の文字数を掛けた値を5で割った余りでリストの要素を取り出す。
+
+    Args:
+        name: 名前（前後の空白は除去済みであること）
+        birthday_str: 生年月日の文字列（yyyy-MM-dd形式）
+
+    Returns:
+        (占い結果, メッセージ)。入力不備のときは (1, 入力不備のメッセージ)。
+    """
+    # 名前・生年月日が未入力
+    if not name or not birthday_str:
+        return 1, URANAI_ERROR_MESSAGE
+    # 生年月日が日付に変換できない
+    try:
+        birth_int = int(datetime.strptime(birthday_str, "%Y-%m-%d").strftime("%Y%m%d"))
+    except ValueError:
+        return 1, URANAI_ERROR_MESSAGE
+    today_int = int(datetime.now().strftime("%Y%m%d"))
+    diff = abs(today_int - birth_int)
+    index = (diff * len(name)) % 5
+    rank = URANAI_TABLE[index]
+    return rank, URANAI_MESSAGES[rank]
 # 1. プロジェクトのトップ（じゃんけんアプリや、課題のアプリへのリンクを配置するだけ）
 @app.route('/')
 def index():
@@ -65,6 +107,25 @@ def janken_play():
                            hand=hand,
                            cpu=cpu,
                            is_win=is_win)
+# 4. 占いアプリの入力フォーム
+@app.route('/uranai')
+def uranai():
+    return render_template('uranai_form.html')
+
+# 5. 占いデータ送信先と占い結果表示画面（POSTのみ受け付け）
+@app.route('/uranai/play', methods=["POST"])
+def uranai_play():
+    # 前後の空白を除去して、空白だけの入力も未入力として扱う
+    name = request.form.get("name", "").strip()
+    birthday = request.form.get("birthday", "").strip()
+    rank, message = calc_uranai(name, birthday)
+    is_error = (message == URANAI_ERROR_MESSAGE)
+    return render_template('uranai_play.html',
+                           name=name,
+                           rank=rank,
+                           message=message,
+                           is_error=is_error)
+
 if __name__ == '__main__':
     # portは適宜書き換えてください
     app.run(host="0.0.0.0", port=8888, debug=True)
