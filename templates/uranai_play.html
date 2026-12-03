@@ -8,6 +8,10 @@
 <body>
   <main>
     <h1>占い結果</h1>
+    {% if name %}
+    <p>{{ name }}さんの今日の運勢</p>
+    {% endif %}
+    <p>運勢: {{ rank }} / 5</p>
     <p>{{ message }}</p>
     <p><a href="/uranai">もう一度占う</a></p>
   </main>
